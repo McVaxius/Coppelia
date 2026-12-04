@@ -940,6 +940,14 @@ public sealed partial class Plugin : IDalamudPlugin
     private void OnCommand(string command, string arguments)
     {
         var trimmed = arguments.Trim();
+        if (trimmed.Equals("dtron", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("dtroff", StringComparison.OrdinalIgnoreCase))
+        {
+            Configuration.DtrBarEnabled = trimmed.Equals("dtron", StringComparison.OrdinalIgnoreCase);
+            Configuration.Save();
+            UpdateDtrBar();
+            return;
+        }
         if (trimmed.Equals("lock", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("unlock", StringComparison.OrdinalIgnoreCase))
         { Configuration.UiWindowsLocked = trimmed.Equals("lock", StringComparison.OrdinalIgnoreCase); Configuration.Save(); return; }
         if (trimmed.Equals("style on", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("styling on", StringComparison.OrdinalIgnoreCase)

@@ -1,3 +1,7 @@
+## 2026-12-04 - DTR commands (3.0.0.21)
+
+- **Added DTR commands.** Use `/healbot dtron` or `/healbot dtroff` to show or hide this plugin's server info bar entry.
+
 2026-11-28 - 3.0.0.19 - On-demand interface resources
 
 - HealBot loads window fonts and supported backdrop resources when a window needs them and releases them when the last window closes.
