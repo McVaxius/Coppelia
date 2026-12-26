@@ -38,7 +38,7 @@ Stand-alone performs no networking. Its HealBot and JOAT behaviors use the Watch
 - Supports healing, raises, buffs, and pre-buffs according to the configured job rules.
 - Can discover players, companion chocobos, NPC party members, and friendly battle NPCs through independent filters.
 - Can optionally save explicitly watched targets. The saved-target scan range only allows a saved target to rejoin after it returns; it never discovers or selects a new target.
-- Requires FrenRider, vnavmesh, and either BossMod Reborn (BMR) or VBM. JOAT uses selected BossMod Reborn (BMR) with God Mod Companion Dhog healer rotations, or optional Rotation Solver Reborn (RSR).
+- Requires FrenRider, vnavmesh, and either [God Mod Companion](https://aethertek.io/x.json) for its bundled combat backend or VBM. JOAT uses the bundled Boss Mod Reborn (BMR) with GMC's Dhog healer rotations, or optional Rotation Solver Reborn (RSR).
 - HealBot uses optional RSR isolation when available. Coppelia restores the captured RSR session settings when it releases ownership.
 
 Use the separate Watch window to add or remove targets. Unticking a target also removes its saved copy. Hold Ctrl while clearing the full set or removing an absent retained target.

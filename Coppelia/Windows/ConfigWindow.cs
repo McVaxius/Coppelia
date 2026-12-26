@@ -327,7 +327,7 @@ public sealed class ConfigWindow : Window, IDisposable
         plugin.HealbotRuntimeService.IsSupportedLocalJob(out var healerProfile, out var healerReason);
         CoppeliaUi.StatusLine("FrenRider", dependencies.FrenRiderLoaded, "Loaded", "Missing");
         CoppeliaUi.StatusLine("vnavmesh", dependencies.VNavmeshLoaded, "Loaded", "Missing");
-        CoppeliaUi.StatusLine("BMR or VBM", dependencies.HasBossModProvider, "Loaded", "Missing");
+        CoppeliaUi.StatusLine("BMR or VBM", dependencies.HasBossModProvider, "Loaded", "Install or enable God Mod Companion");
         CoppeliaUi.StatusLine(
             "Supported healer",
             healerProfile != null,
