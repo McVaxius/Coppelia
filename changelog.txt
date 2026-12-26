@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Support the God Mod Companion Backend for HealBot presets.
+- Support the combat backend bundled in God Mod Companion for HealBot presets.
 
 ## 2026-12-04 - DTR commands (3.0.0.21)
 

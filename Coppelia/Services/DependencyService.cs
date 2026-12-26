@@ -25,7 +25,8 @@ internal sealed class DependencyService
         var hasBossModReborn = installed.Any(plugin =>
             plugin.IsLoaded &&
             (string.Equals(plugin.InternalName, "BossModReborn", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(plugin.InternalName, "GmcBossMod", StringComparison.OrdinalIgnoreCase)));
+                || string.Equals(plugin.InternalName, "GmcBossMod", StringComparison.OrdinalIgnoreCase)))
+            || BmrIpcService.GetBundledProvider() != null;
         var hasVbm = installed.Any(plugin =>
             plugin.IsLoaded &&
             (string.Equals(plugin.InternalName, "BossMod", StringComparison.OrdinalIgnoreCase) ||

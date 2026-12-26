@@ -289,11 +289,23 @@ internal sealed class BmrIpcService
         return false;
     }
 
+    internal static object? GetBundledProvider()
+    {
+        try
+        {
+            var call = Plugin.PluginInterface.GetIpcSubscriber<object?>("BMRVariantLoader.Suite.GetBundledBackend.v1");
+            return call.HasFunction ? call.InvokeFunc() : null;
+        }
+        catch { return null; }
+    }
+
     private static object? GetProviderIdentity()
     {
+        if (GetBundledProvider() is { } bundled)
+            return bundled.GetType().Assembly;
         var installed = Plugin.PluginInterface.InstalledPlugins;
         if (installed.Count(plugin => plugin.IsLoaded && plugin.InternalName is "BossModReborn" or "GmcBossMod") != 1
-            || installed.Any(plugin => plugin.IsLoaded && plugin.InternalName is "BossMod" or "vbm"))
+            || installed.Any(plugin => plugin.IsLoaded && plugin.InternalName is "GodMod" or "BossMod" or "vbm"))
             return null;
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(assembly => assembly.GetName().Name == "BossModReborn").ToArray();
