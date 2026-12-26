@@ -292,7 +292,7 @@ internal sealed class BmrIpcService
     private static object? GetProviderIdentity()
     {
         var installed = Plugin.PluginInterface.InstalledPlugins;
-        if (!installed.Any(plugin => plugin.IsLoaded && plugin.InternalName == "BossModReborn")
+        if (installed.Count(plugin => plugin.IsLoaded && plugin.InternalName is "BossModReborn" or "GmcBossMod") != 1
             || installed.Any(plugin => plugin.IsLoaded && plugin.InternalName is "BossMod" or "vbm"))
             return null;
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()

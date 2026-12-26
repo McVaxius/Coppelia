@@ -24,7 +24,8 @@ internal sealed class DependencyService
             string.Equals(plugin.InternalName, "vnavmesh", StringComparison.OrdinalIgnoreCase));
         var hasBossModReborn = installed.Any(plugin =>
             plugin.IsLoaded &&
-            string.Equals(plugin.InternalName, "BossModReborn", StringComparison.OrdinalIgnoreCase));
+            (string.Equals(plugin.InternalName, "BossModReborn", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(plugin.InternalName, "GmcBossMod", StringComparison.OrdinalIgnoreCase)));
         var hasVbm = installed.Any(plugin =>
             plugin.IsLoaded &&
             (string.Equals(plugin.InternalName, "BossMod", StringComparison.OrdinalIgnoreCase) ||

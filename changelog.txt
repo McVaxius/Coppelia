@@ -1,3 +1,7 @@
+## Unreleased
+
+- Support the God Mod Companion Backend for HealBot presets.
+
 ## 2026-12-04 - DTR commands (3.0.0.21)
 
 - **Added DTR commands.** Use `/healbot dtron` or `/healbot dtroff` to show or hide this plugin's server info bar entry.
