@@ -27,12 +27,8 @@ internal static class CoppeliaPresentation
     // Approved HealBot-review-v3 / HealBot-compact-review-v1, logical pixels; retain native chrome.
     internal static bool Compact { get; set; }
     internal static bool IsMaterial => MaterialTheme.Current.IsGlassmorphism || MaterialTheme.Current.IsSpatial || MaterialTheme.Current.IsCyberpunk;
-    internal static float HeaderHeight => Compact ? 58 : 76;
-    internal static float DashboardHeight => Compact ? 370 : 480;
-    internal static float FooterHeight => Compact ? 220 : 266;
     internal static float PanelPadding => MaterialTheme.Current.IsLcars ? 18 : Compact ? 12 : 18;
     internal static float ActionHeight => Compact ? 30 : 36;
-    internal static float Gap => Compact ? 12 : 16;
     internal const uint ReferenceAccent = 0x28E8B4;
     internal static readonly float[] FontSizes = [11, 12, 26, 10, 9, 16, 11];
     internal static readonly MaterialFontWeight[] FontWeights =

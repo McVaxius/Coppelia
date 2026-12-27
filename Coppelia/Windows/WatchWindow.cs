@@ -13,7 +13,7 @@ public sealed class WatchWindow : Window, IDisposable
     private readonly AethertekUI.Dalamud.MaterialWindowMotion windowMotion = new();
     private readonly AethertekUI.Dalamud.MaterialWindowLock movementLock = new();
     private bool materialBackdropPending;
-    private const float MinWatchTableHeight = 260f;
+    private const float MinWatchTableHeight = 104f;
     private const float MaxRetainedTableShare = 0.35f;
     private const int MaxVisibleRetainedRows = 6;
 
@@ -84,18 +84,20 @@ public sealed class WatchWindow : Window, IDisposable
             var retainedTargets = plugin.WatchTargetService.RetainedTargets.ToArray();
 
             DrawHeader();
-            DrawToolbar();
+            DrawFilters();
+            var footerHeight = 3 * ImGui.GetFrameHeightWithSpacing() + 8 * MaterialTheme.Metrics.Scale;
 
             if (retainedTargets.Length > 0)
             {
-                var retainedTableHeight = CalculateRetainedTableHeight(retainedTargets.Length, ImGui.GetContentRegionAvail().Y);
+                var retainedTableHeight = CalculateRetainedTableHeight(retainedTargets.Length, ImGui.GetContentRegionAvail().Y - footerHeight);
                 if (retainedTableHeight > 0f)
                 {
                     DrawRetainedTargets(retainedTargets, retainedTableHeight);
                 }
             }
 
-            DrawWatchTable(MathF.Max(MinWatchTableHeight * MaterialTheme.Metrics.Scale, ImGui.GetContentRegionAvail().Y));
+            DrawWatchTable(footerHeight);
+            DrawFooter();
             TrackWindowPosition();
         }
         finally
@@ -124,23 +126,6 @@ public sealed class WatchWindow : Window, IDisposable
 
     private void DrawHeader()
     {
-        CoppeliaUi.Brand("Watch");
-        UiGui.TextUnformatted("Operating role");
-        DrawRoleRadio("Off##WatchRole", OperatingRole.Off);
-        CoppeliaUi.SameLineFor("Stand-alone");
-        DrawRoleRadio("Stand-alone##WatchRole", OperatingRole.StandAlone);
-        CoppeliaUi.SameLineFor("Helper");
-        DrawRoleRadio("Helper##WatchRole", OperatingRole.Helper);
-        CoppeliaUi.SameLineFor("Newb");
-        DrawRoleRadio("Newb##WatchRole", OperatingRole.Newb);
-        var krangleEnabled = plugin.Configuration.KrangleNames;
-        if (UiGui.Checkbox("Krangle names##WatchWindow", ref krangleEnabled))
-        {
-            plugin.Configuration.KrangleNames = krangleEnabled;
-            plugin.Configuration.Save();
-            if (!krangleEnabled) KrangleService.ClearCache();
-        }
-        CoppeliaUi.SameLineFor("Quick Setup");
         if (CoppeliaUi.PrimaryButton("Quick Setup##WatchWindow")) plugin.OpenQuickSetupUi();
         CoppeliaUi.SameLineFor("Main");
         if (UiGui.SmallButton("Main##WatchWindow")) plugin.OpenMainUi();
@@ -151,7 +136,28 @@ public sealed class WatchWindow : Window, IDisposable
         CoppeliaUi.SameLineFor("Ko-fi");
         if (UiGui.SmallButton("Ko-fi##WatchWindow"))
             Process.Start(new ProcessStartInfo { FileName = PluginInfo.SupportUrl, UseShellExecute = true });
-        if (UiGui.CollapsingHeader("Status and behavior##WatchDetails"))
+        CoppeliaUi.SameLineFor("Status and behavior");
+        var showStatus = UiGui.TreeNode("Status and behavior##WatchDetails", "Status");
+        if (showStatus)
+            ImGui.TreePop();
+
+        DrawRoleRadio("Off##WatchRole", OperatingRole.Off);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Stand-alone", RoleHeight));
+        DrawRoleRadio("Stand-alone##WatchRole", OperatingRole.StandAlone);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Helper", RoleHeight));
+        DrawRoleRadio("Helper##WatchRole", OperatingRole.Helper);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Newb", RoleHeight));
+        DrawRoleRadio("Newb##WatchRole", OperatingRole.Newb);
+        CoppeliaUi.SameLineFor("Krangle names");
+        var krangleEnabled = plugin.Configuration.KrangleNames;
+        if (UiGui.Checkbox("Krangle names##WatchWindow", ref krangleEnabled))
+        {
+            plugin.Configuration.KrangleNames = krangleEnabled;
+            plugin.Configuration.Save();
+            if (!krangleEnabled) KrangleService.ClearCache();
+        }
+
+        if (showStatus)
         {
             if (plugin.Configuration.OperatingRole == OperatingRole.StandAlone)
             {
@@ -167,6 +173,8 @@ public sealed class WatchWindow : Window, IDisposable
             DrawWatchDiagnostics();
         }
     }
+
+    private float RoleHeight => CoppeliaPresentation.Compact ? 26 : 30;
 
     private void DrawWatchDiagnostics()
     {
@@ -221,7 +229,7 @@ public sealed class WatchWindow : Window, IDisposable
 
     private void DrawRoleRadio(string label, OperatingRole role)
     {
-        if (UiGui.RadioTile(label, plugin.Configuration.OperatingRole == role, height: 30))
+        if (UiGui.RadioTile(label, plugin.Configuration.OperatingRole == role, height: RoleHeight))
             plugin.SetOperatingRole(role, printStatus: true);
     }
 
@@ -234,11 +242,9 @@ public sealed class WatchWindow : Window, IDisposable
         jotReadiness = plugin.JotRuntimeService.GetSetupReadiness();
     }
 
-    private void DrawToolbar()
+    private void DrawFooter()
     {
         var configuration = plugin.Configuration;
-
-        ImGui.Spacing();
 
         if (UiGui.SmallButton("Refresh##WatchWindow"))
             plugin.WatchTargetService.Update(configuration, force: true);
@@ -270,23 +276,35 @@ public sealed class WatchWindow : Window, IDisposable
             configuration.Save();
             plugin.WatchTargetService.Update(configuration, force: true);
         }
+        CoppeliaUi.Tooltip("Save heal targets only persists targets you explicitly check. Unticking a target removes it from the saved set too.");
 
-        CoppeliaUi.SameLineFor("Scan y", 110);
+        ImGui.Spacing();
+        ImGui.AlignTextToFramePadding();
+        UiGui.TextUnformatted("Scan y");
+        CoppeliaUi.SameLineForWidth(110 * MaterialTheme.Metrics.Scale);
         ImGui.SetNextItemWidth(110f * MaterialTheme.Metrics.Scale);
         var scanRange = configuration.SavedTargetScanRangeYalms;
-        if (UiGui.SliderInt("Scan y##WatchWindow", ref scanRange, 1, 200, "%d"))
+        if (UiGui.SliderInt("Scan y##WatchWindow", ref scanRange, 1, 200, "%d", showLabel: false))
         {
             configuration.SavedTargetScanRangeYalms = scanRange;
             configuration.Save();
             plugin.WatchTargetService.Update(configuration, force: true);
         }
 
-        ImGui.Spacing();
+        if (ImGui.IsItemHovered())
+            UiGui.SetTooltip("Saved target scan range only affects when a saved target can auto-rejoin after it returns; it does not discover new targets.");
+        var radius = UiText.Current.Culture.TwoLetterISOLanguageName == "en"
+            ? "Saved target rejoin radius" : "Saved target scan range";
+        CoppeliaUi.SameLineForWidth(MaterialText.Measure(UiText.T(radius)).X);
+        CoppeliaUi.WrappedHelp(radius);
+    }
 
+    private void DrawFilters()
+    {
+        var configuration = plugin.Configuration;
         ImGui.SetNextItemWidth(Math.Min(220f * MaterialTheme.Metrics.Scale, ImGui.GetContentRegionAvail().X));
         UiGui.InputTextWithHint("##WatchFilter", "Filter names...", ref nameFilter, 100);
-        CoppeliaUi.SameLineFor("Filter by name, type, or job");
-        UiGui.TextDisabled("Filter by name, type, or job");
+        CoppeliaUi.Tooltip("Filter by name, type, or job");
 
         var watchPlayers = configuration.WatchPlayers;
         if (UiGui.Checkbox("Players##WatchWindow", ref watchPlayers))
@@ -322,9 +340,6 @@ public sealed class WatchWindow : Window, IDisposable
             configuration.Save();
             plugin.WatchTargetService.Update(configuration, force: true);
         }
-
-        CoppeliaUi.WrappedHelp("Save heal targets only persists targets you explicitly check. Unticking a target removes it from the saved set too.");
-        CoppeliaUi.WrappedHelp("Saved target scan range only affects when a saved target can auto-rejoin after it returns; it does not discover new targets.");
     }
 
     private void DrawRetainedTargets(ResolvedWatchTarget[] retainedTargets, float tableHeight)
@@ -395,7 +410,7 @@ public sealed class WatchWindow : Window, IDisposable
         ImGui.EndTable();
     }
 
-    private void DrawWatchTable(float height)
+    private void DrawWatchTable(float footerHeight)
     {
         using var tightRows = CoppeliaPresentation.Compact ? MaterialTable.PushTightRows() : default;
         var targets = FilteredTargets().ToArray();
@@ -417,16 +432,24 @@ public sealed class WatchWindow : Window, IDisposable
             return;
         }
 
+        var scale = MaterialTheme.Metrics.Scale;
+        var innerWidth = widths.Sum() + 12 * ImGui.GetStyle().CellPadding.X;
+        var rowHeight = ImGui.GetFrameHeight() + 2 * ImGui.GetStyle().CellPadding.Y;
+        var desiredHeight = (targets.Length + 1) * rowHeight + 6 * scale;
+        if (innerWidth > ImGui.GetContentRegionAvail().X)
+            desiredHeight += ImGui.GetStyle().ScrollbarSize;
+        var height = Math.Min(desiredHeight, Math.Max(MinWatchTableHeight * scale, ImGui.GetContentRegionAvail().Y - footerHeight));
         if (!ImGui.BeginTable(
                 "CoppeliaWatchWindowTable",
                 6,
                 ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.ScrollY | ImGuiTableFlags.ScrollX |
                 ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.Resizable,
-                new Vector2(-1f, height), widths.Sum() + 12 * ImGui.GetStyle().CellPadding.X))
+                new Vector2(-1f, height), innerWidth))
         {
             return;
         }
 
+        ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Watch", ImGuiTableColumnFlags.WidthFixed, widths[0]);
         ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch, 0.34f);
         ImGui.TableSetupColumn("Type", ImGuiTableColumnFlags.WidthFixed, widths[2]);

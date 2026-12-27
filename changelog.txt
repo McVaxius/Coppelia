@@ -1,3 +1,8 @@
+## 2026-12-26 - Compact HealBot windows (3.2.0.0)
+
+- **Updated HealBot Main and Mini.** Run status and healing context lead both windows. Main keeps watched targets beside dependencies. Mini puts role and companion controls below the active status.
+- **Updated Watch.** Target filters sit above the live table. Target actions, save, and range controls sit below it.
+
 ## 2026-12-26 - 3.1.0.0 - Combat setup guidance
 
 - **Updated combat setup.** HealBot points to God Mod Companion when a combat provider is missing.

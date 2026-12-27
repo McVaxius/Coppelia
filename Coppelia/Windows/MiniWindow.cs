@@ -17,7 +17,6 @@ public sealed class MiniWindow : Window, IDisposable
     private bool materialBackdropPending;
     private readonly Plugin plugin;
     private bool qstMiniOpen;
-    private uint uiRoot;
 
     internal bool IsCloseProtected => plugin.Configuration.OperatingRole != OperatingRole.Off && !qstMiniOpen;
 
@@ -102,67 +101,46 @@ public sealed class MiniWindow : Window, IDisposable
         using var structure = MaterialSkin.StructuralBackgroundStyle();
         windowMotion.DrawChrome();
         using var typography = UiText.FontScale(1.25f);
-        uiRoot = ImGuiP.GetCurrentWindow().ID;
-        CoppeliaUi.Brand("Mini");
-        var scale = MaterialTheme.Metrics.Scale;
-        CoppeliaUi.Panel("##HealBotMiniBody", uiRoot, new Vector2(0, Math.Max(240 * scale, ImGui.GetContentRegionAvail().Y)), () =>
+        var root = ImGuiP.GetCurrentWindow().ID;
+        var width = ImGui.GetContentRegionAvail().X;
+        CoppeliaUi.ContentPanel("##MiniStatusLayout", root, width, DrawOperationalStatus);
+        CoppeliaUi.ContentPanel("##MiniHealingPanel", root, width, DrawHealingContext);
+        CoppeliaUi.ContentPanel("##MiniControlsPanel", root, width, () =>
         {
-            ImGui.PushStyleVar(ImGuiStyleVar.CellPadding, new Vector2(4, 2) * scale);
-            var roleWidth = RoleTileWidth() * 2 + ImGui.GetStyle().CellPadding.X * 4;
-            var krangleLabel = plugin.Configuration.KrangleNames ? "Krangle names: ON" : "Krangle names: OFF";
-            var krangleWidth = MaterialText.Measure(UiText.T(krangleLabel)).X + ImGui.GetStyle().FramePadding.X * 2 + ImGui.GetStyle().CellPadding.X * 2;
-            var splitRoles = ImGui.GetContentRegionAvail().X >= roleWidth + krangleWidth;
-            if (ImGui.BeginTable("##MiniRoleLayout", splitRoles ? 2 : 1, ImGuiTableFlags.SizingStretchProp))
-            {
-                ImGui.TableSetupColumn("##Roles", ImGuiTableColumnFlags.WidthStretch, roleWidth);
-                if (splitRoles) ImGui.TableSetupColumn("##Krangle", ImGuiTableColumnFlags.WidthStretch, krangleWidth);
-                ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawRoles(); ImGui.PopID();
-                ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawKrangleToggle(); ImGui.PopID();
-                ImGui.EndTable();
-            }
-            ImGui.PopStyleVar();
-            if (plugin.Configuration.OperatingRole == OperatingRole.StandAlone) DrawStandaloneBehavior();
-            if (ShouldDrawJoatAttackMode()) DrawJoatAttackMode();
-            DrawCompanion();
-            DrawHealingContext();
-            if (plugin.CoppeliaTravelService.HealRiderActive) UiGui.TextWrapped(plugin.CoppeliaTravelService.State);
-            CoppeliaUi.SectionHeader("Operational status");
-            var status = plugin.GetOperationalStatus();
-            var statusWidth = 0f;
-            using (UiText.Font(UiFontRole.Caption))
-                foreach (var caption in new[] { "Primary state", "Next action" })
-                    statusWidth = Math.Max(statusWidth, MaterialText.Measure(UiText.T(caption)).X);
-            statusWidth += (CoppeliaPresentation.Compact ? 38 : 46) * scale + ImGui.GetStyle().CellPadding.X * 2;
-            var statusColumns = ImGui.GetContentRegionAvail().X >= statusWidth * 2 ? 2 : 1;
-            if (ImGui.BeginTable("##MiniStatusLayout", statusColumns, ImGuiTableFlags.SizingStretchSame))
-            {
-                ImGui.TableNextColumn();
-                CoppeliaUi.IconSummary(MaterialIcon.Heart, () =>
-                {
-                    using (UiText.Font(UiFontRole.Caption)) UiGui.TextUnformatted("Primary state");
-                    using (UiText.Font(UiFontRole.Heading)) CoppeliaUi.OperationalState(status.PrimaryState, plugin.Configuration.OperatingRole, plugin.LastAutomationBlocker);
-                }, CoppeliaUi.OperationalColor(status.PrimaryState, plugin.Configuration.OperatingRole, plugin.LastAutomationBlocker));
-                ImGui.TableNextColumn();
-                CoppeliaUi.IconSummary(MaterialIcon.Clock, () =>
-                {
-                    using (UiText.Font(UiFontRole.Caption)) UiGui.TextUnformatted("Next action");
-                    using (UiText.Font(UiFontRole.Heading)) UiGui.TextWrapped(status.NextAction);
-                });
-                ImGui.EndTable();
-            }
-            if (plugin.Configuration.OperatingRole is OperatingRole.Helper or OperatingRole.Newb)
-            {
-                var pairing = plugin.HealBotPairingService.Snapshot;
-                UiGui.TextDisabled(UiText.F("Endpoint: {0}", pairing.Endpoint));
-                UiGui.TextWrapped(UiText.F("Provider: {0}", UiText.T(pairing.ProviderState)));
-                if (plugin.Configuration.OperatingRole == OperatingRole.Newb && pairing.State is PairingState.Connected or PairingState.Paired)
-                {
-                    UiGui.TextWrapped(UiText.F("Remote healing: {0}", UiText.T(pairing.JoatState)));
-                    UiGui.TextWrapped(UiText.F("Remote chase: {0}", UiText.T(pairing.TravelState)));
-                }
-            }
-        }, padding: CoppeliaPresentation.Compact ? 10 : 12);
+            DrawRoles();
+            if (plugin.Configuration.OperatingRole == OperatingRole.StandAlone)
+                DrawStandaloneBehavior();
+            if (ShouldDrawJoatAttackMode())
+                DrawJoatAttackMode();
+        });
+        CoppeliaUi.ContentPanel("##MiniCompanionPanel", root, width, DrawCompanion);
     }
+
+    private void DrawOperationalStatus()
+    {
+        using (UiText.Font(UiFontRole.BodyStrong))
+            UiGui.TextUnformatted("Operational status");
+        var status = plugin.GetOperationalStatus();
+        CoppeliaUi.OperationalState(status.PrimaryState, plugin.Configuration.OperatingRole, plugin.LastAutomationBlocker);
+        var nextAction = UiText.T("Next action") + " · " + UiText.T(status.NextAction);
+        CoppeliaUi.SameLineForWidth(MaterialText.Measure(nextAction).X);
+        MaterialText.TextWrapped(nextAction);
+
+        if (plugin.CoppeliaTravelService.HealRiderActive)
+            UiGui.TextWrapped(plugin.CoppeliaTravelService.State);
+        if (plugin.Configuration.OperatingRole is OperatingRole.Helper or OperatingRole.Newb)
+        {
+            var pairing = plugin.HealBotPairingService.Snapshot;
+            UiGui.TextDisabled(UiText.F("Endpoint: {0}", pairing.Endpoint));
+            UiGui.TextWrapped(UiText.F("Provider: {0}", UiText.T(pairing.ProviderState)));
+            if (plugin.Configuration.OperatingRole == OperatingRole.Newb && pairing.State is PairingState.Connected or PairingState.Paired)
+            {
+                UiGui.TextWrapped(UiText.F("Remote healing: {0}", UiText.T(pairing.JoatState)));
+                UiGui.TextWrapped(UiText.F("Remote chase: {0}", UiText.T(pairing.TravelState)));
+            }
+        }
+    }
+
     private void DrawKrangleToggle()
     {
         var configuration = plugin.Configuration;
@@ -258,49 +236,46 @@ public sealed class MiniWindow : Window, IDisposable
             ? "HP unavailable"
             : $"{Math.Clamp((int)MathF.Round(currentHp * 100f / maxHp), 0, 100)}%";
 
+    private float RoleHeight => CoppeliaPresentation.Compact ? 26 : 30;
+
     private void DrawRoles()
     {
-        var labelX = ImGui.GetCursorPosX();
-        ImGui.SetCursorPosX(labelX + 2 * MaterialTheme.Metrics.Scale);
-        UiGui.TextUnformatted("Operating role");
-        ImGui.SetCursorPosX(labelX);
-        var columns = ImGui.GetContentRegionAvail().X >= RoleTileWidth() * 2 + ImGui.GetStyle().CellPadding.X * 4 ? 2 : 1;
-        if (ImGui.BeginTable("##MiniRoleTiles", columns, ImGuiTableFlags.SizingStretchSame))
-        {
-            ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawRoleRadio("Off##MiniRole", OperatingRole.Off); ImGui.PopID();
-            ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawRoleRadio("Stand-alone##MiniRole", OperatingRole.StandAlone); ImGui.PopID();
-            ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawRoleRadio("Helper##MiniRole", OperatingRole.Helper); ImGui.PopID();
-            ImGui.TableNextColumn(); ImGuiP.PushOverrideID(uiRoot); DrawRoleRadio("Newb##MiniRole", OperatingRole.Newb); ImGui.PopID();
-            ImGui.EndTable();
-        }
+        using (UiText.Font(UiFontRole.BodyStrong))
+            UiGui.TextUnformatted("Operating role");
+        DrawRoleRadio("Off##MiniRole", OperatingRole.Off);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Stand-alone", RoleHeight));
+        DrawRoleRadio("Stand-alone##MiniRole", OperatingRole.StandAlone);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Helper", RoleHeight));
+        DrawRoleRadio("Helper##MiniRole", OperatingRole.Helper);
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("Newb", RoleHeight));
+        DrawRoleRadio("Newb##MiniRole", OperatingRole.Newb);
+
+        var label = plugin.Configuration.KrangleNames ? "Krangle names: ON" : "Krangle names: OFF";
+        CoppeliaUi.RightAlignForWidth(MaterialText.Measure(UiText.T(label)).X + 2 * ImGui.GetStyle().FramePadding.X);
+        DrawKrangleToggle();
     }
-    private static float RoleTileWidth()
-    {
-        var width = 0f;
-        foreach (var label in new[] { "Off", "Stand-alone", "Helper", "Newb" })
-            width = Math.Max(width, MaterialText.Measure(UiText.T(label)).X + 48 * MaterialTheme.Metrics.Scale);
-        return width;
-    }
+
     private void DrawRoleRadio(string label, OperatingRole role)
     {
-        if (UiGui.RadioTile(label, plugin.Configuration.OperatingRole == role, ImGui.GetContentRegionAvail().X, height: 30))
+        if (UiGui.RadioTile(label, plugin.Configuration.OperatingRole == role, height: RoleHeight))
             plugin.SetOperatingRole(role, printStatus: true);
     }
 
     private void DrawStandaloneBehavior()
     {
-        ImGui.Spacing();
+        ImGui.AlignTextToFramePadding();
         UiGui.TextUnformatted("Stand-alone behavior");
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("HealBot", RoleHeight));
         DrawBehaviorRadio("HealBot##MiniBehavior", BotMode.HealBot);
-        CoppeliaUi.SameLineFor("JOAT");
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("JOAT", RoleHeight));
         DrawBehaviorRadio("JOAT##MiniBehavior", BotMode.Jot);
-        CoppeliaUi.SameLineFor("PowerlevelBot");
+        CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth("PowerlevelBot", RoleHeight));
         DrawBehaviorRadio("PowerlevelBot##MiniBehavior", BotMode.PowerlevelBot);
     }
 
     private void DrawBehaviorRadio(string label, BotMode mode)
     {
-        if (UiGui.RadioTile(label, plugin.Configuration.BotMode == mode, height: 30))
+        if (UiGui.RadioTile(label, plugin.Configuration.BotMode == mode, height: RoleHeight))
             plugin.SetStandaloneBehavior(mode, printStatus: true);
     }
 
@@ -360,29 +335,30 @@ public sealed class MiniWindow : Window, IDisposable
         }
         ImGui.EndDisabled();
 
-        CoppeliaUi.SameLineFor("Gysahl Greens (NQ + HQ): {0}");
-        UiGui.TextDisabled(greensCount.HasValue ? UiText.F("Gysahl Greens (NQ + HQ): {0}", greensCount.Value) : "Gysahl Greens (NQ + HQ): unavailable");
+        var greens = greensCount.HasValue ? UiText.F("Gysahl Greens (NQ + HQ): {0}", greensCount.Value) : UiText.T("Gysahl Greens (NQ + HQ): unavailable");
+        CoppeliaUi.RightAlignForWidth(MaterialText.Measure(greens).X);
+        UiGui.TextDisabled(greens);
 
         if (plugin.CoppeliaCompanionService.IsQstOwned)
         {
             UiGui.TextDisabled(UiText.F("QST controls summoning ({0}); the saved local setting resumes after release.", UiText.T(plugin.CoppeliaCompanionService.QstSummoningEnabled ? "Enabled" : "Disabled")));
         }
 
-        DrawCompanionStanceRadio("Free Stance##MiniCompanionStanceFree", CoppeliaCompanionPolicy.FreeStance);
-        CoppeliaUi.SameLineFor("Defender Stance##MiniCompanionStanceDefender");
-        DrawCompanionStanceRadio("Defender Stance##MiniCompanionStanceDefender", CoppeliaCompanionPolicy.DefenderStance);
-        CoppeliaUi.SameLineFor("Attacker Stance##MiniCompanionStanceAttacker");
-        DrawCompanionStanceRadio("Attacker Stance##MiniCompanionStanceAttacker", CoppeliaCompanionPolicy.AttackerStance);
-        DrawCompanionStanceRadio("Healer Stance##MiniCompanionStanceHealer", CoppeliaCompanionPolicy.HealerStance);
-        CoppeliaUi.SameLineFor("Follow##MiniCompanionStanceFollow");
-        DrawCompanionStanceRadio("Follow##MiniCompanionStanceFollow", CoppeliaCompanionPolicy.FollowStance);
+        DrawCompanionStanceRadio("Free Stance##MiniCompanionStanceFree", CoppeliaCompanionPolicy.FreeStance, "Free", first: true);
+        DrawCompanionStanceRadio("Defender Stance##MiniCompanionStanceDefender", CoppeliaCompanionPolicy.DefenderStance, "Defender");
+        DrawCompanionStanceRadio("Attacker Stance##MiniCompanionStanceAttacker", CoppeliaCompanionPolicy.AttackerStance, "Attacker");
+        DrawCompanionStanceRadio("Healer Stance##MiniCompanionStanceHealer", CoppeliaCompanionPolicy.HealerStance, "Healer");
+        DrawCompanionStanceRadio("Follow##MiniCompanionStanceFollow", CoppeliaCompanionPolicy.FollowStance, "Follow");
     }
 
-    private void DrawCompanionStanceRadio(string label, string stance)
+    private void DrawCompanionStanceRadio(string label, string stance, string shortCaption, bool first = false)
     {
         var configuration = plugin.Configuration;
         var selectedStance = CoppeliaCompanionPolicy.NormalizeStance(configuration.CompanionStance);
-        if (!UiGui.RadioButton(label, string.Equals(selectedStance, stance, StringComparison.Ordinal)))
+        var caption = UiText.Current.Culture.TwoLetterISOLanguageName == "en" ? shortCaption : label.Split("##", 2)[0];
+        if (!first)
+            CoppeliaUi.SameLineForWidth(CoppeliaUi.RadioTileWidth(caption, RoleHeight));
+        if (!UiGui.RadioTile(label, string.Equals(selectedStance, stance, StringComparison.Ordinal), display: caption, height: RoleHeight))
             return;
 
         configuration.CompanionStance = stance;

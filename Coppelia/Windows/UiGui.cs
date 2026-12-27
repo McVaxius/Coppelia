@@ -157,14 +157,15 @@ internal static class UiGui
         MaterialIcons.Draw(open?MaterialIcon.ChevronDown:MaterialIcon.ArrowRight,min+padding,ImGui.GetFontSize(),MaterialTheme.Current.Colors.OnSurface,ImGui.GetStyle().Alpha);
         Ink(Visible(label),min+new Vector2(ImGui.GetFontSize()+padding.X*2,padding.Y),min,max);return open;
     }
-    internal static bool TreeNode(string label)
+    internal static bool TreeNode(string label, string? display = null)
     {
-        using var height=MaterialText.PushLineHeight(Visible(label));
+        var caption = display == null ? Visible(label) : UiText.T(display);
+        using var height=MaterialText.PushLineHeight(caption);
         ImGui.PushStyleColor(ImGuiCol.Text,Vector4.Zero);var open=ImGui.TreeNode(label);ImGui.PopStyleColor();
         var min=ImGui.GetItemRectMin();var max=ImGui.GetItemRectMax();
         MaterialIcons.Draw(open?MaterialIcon.ChevronDown:MaterialIcon.ArrowRight,min,ImGui.GetFontSize(),MaterialTheme.Current.Colors.OnSurface,ImGui.GetStyle().Alpha);
         var p=min+new Vector2(ImGui.GetFontSize()+ImGui.GetStyle().FramePadding.X*2,0);
-        Ink(Visible(label),p,min,new Vector2(p.X+MaterialText.Measure(Visible(label)).X,max.Y));return open;
+        Ink(caption,p,min,new Vector2(p.X+MaterialText.Measure(caption).X,max.Y));return open;
     }
     internal static bool BeginTabItem(string label,ImGuiTabItemFlags flags=ImGuiTabItemFlags.None)
     {
@@ -363,8 +364,8 @@ internal static class UiGui
     { using var height=MaterialText.PushLineHeight(value,Visible(label));var field=FitField(label,TextMinimum(),preferred:size.X>0?size.X:ImGui.CalcItemWidth());size.X=field.Width;var changed=MaterialShapedInput.Multiline(label,ref value,length,size,flags);FieldLabel(field);return changed; }
     internal static bool InputInt(string label,ref int value,int step=0,int fastStep=0,ImGuiInputTextFlags flags=ImGuiInputTextFlags.None)
     { using var height=MaterialText.PushLineHeight(Visible(label));var field=FitField(label,NumberMinimum(step>0));using var skin=MaterialSkin.NativeFieldStyle();var changed=ImGui.InputInt(label,ref value,step,fastStep,"%d",flags);FieldLabel(field);return changed; }
-    internal static bool SliderInt(string label,ref int value,int min,int max,string format="%d",ImGuiSliderFlags flags=ImGuiSliderFlags.None)
-    { using var height=MaterialText.PushLineHeight(Visible(label));var field=FitField(label,NumberMinimum(false));using var skin=MaterialSkin.NativeFieldStyle();var changed=ImGui.SliderInt(label,ref value,min,max,UiText.T(format),flags);FieldLabel(field);return changed; }
+    internal static bool SliderInt(string label,ref int value,int min,int max,string format="%d",ImGuiSliderFlags flags=ImGuiSliderFlags.None,bool showLabel=true)
+    { using var height=MaterialText.PushLineHeight(Visible(label));var field=FitField(label,NumberMinimum(false),showLabel);using var skin=MaterialSkin.NativeFieldStyle();var changed=ImGui.SliderInt(label,ref value,min,max,UiText.T(format),flags);FieldLabel(field);return changed; }
     private static float TextMinimum() => Math.Max(80*MaterialTheme.Metrics.Scale,MaterialText.Measure("0000000000").X+2*ImGui.GetStyle().FramePadding.X);
     internal static float NumberMinimum(bool steps) => MathF.Ceiling(Math.Max(80*MaterialTheme.Metrics.Scale,MaterialText.Measure("-000000").X+2*ImGui.GetStyle().FramePadding.X))+(steps?2*(ImGui.GetFrameHeight()+ImGui.GetStyle().ItemInnerSpacing.X):0);
     internal static bool Combo(string label,ref int value,string[] options,int count)

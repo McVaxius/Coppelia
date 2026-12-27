@@ -34,6 +34,38 @@ internal static class CoppeliaUi
         ImGui.PopStyleVar();
     }
 
+    internal static void ContentPanel(string id, uint root, float width, Action draw)
+    {
+        var top = ImGui.GetCursorScreenPos();
+        var inset = CoppeliaPresentation.PanelPadding * MaterialTheme.Metrics.Scale;
+        var cellPadding = ImGui.GetStyle().CellPadding;
+        using var style = new MaterialStyleScope();
+        style.Style(ImGuiStyleVar.CellPadding, new Vector2(inset));
+        if (!ImGui.BeginTable(id, 1, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.NoSavedSettings,
+                new Vector2(width, 0)))
+            return;
+        ImGui.TableNextRow();
+        ImGui.TableSetColumnIndex(0);
+        ImGuiP.PushOverrideID(root);
+        try
+        {
+            using (var inner = new MaterialStyleScope())
+            {
+                inner.Style(ImGuiStyleVar.CellPadding, cellPadding);
+                draw();
+            }
+            var bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y + inset;
+            ImGuiP.TablePushBackgroundChannel();
+            try { CoppeliaPresentation.Surface(top, new Vector2(top.X + width, bottom)); }
+            finally { ImGuiP.TablePopBackgroundChannel(); }
+        }
+        finally
+        {
+            ImGui.PopID();
+            ImGui.EndTable();
+        }
+    }
+
     internal static void Heading(string title, MaterialIcon icon)
     {
         using var font = UiText.Font(UiFontRole.Heading);
@@ -130,6 +162,29 @@ internal static class CoppeliaUi
         var x = ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X;
         var right = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
         if (x + width <= right) ImGui.SameLine();
+    }
+
+    internal static bool SameLineForWidth(float width)
+    {
+        var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width > right)
+            return false;
+        ImGui.SameLine();
+        return true;
+    }
+
+    internal static void RightAlignForWidth(float width)
+    {
+        var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        if (SameLineForWidth(width))
+            ImGui.SetCursorScreenPos(new Vector2(right - width, ImGui.GetCursorScreenPos().Y));
+    }
+
+    internal static float RadioTileWidth(string label, float height)
+    {
+        var scale = MaterialTheme.Metrics.Scale;
+        var size = MaterialText.Measure(UiText.T(label));
+        return size.X + Math.Max(height * scale, size.Y + 12 * scale) + 18 * scale;
     }
 
     public static void SectionHeader(string title, string? help = null)
